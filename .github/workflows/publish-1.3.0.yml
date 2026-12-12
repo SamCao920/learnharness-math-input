@@ -1,0 +1,36 @@
+name: Publish Math Input 1.3.0
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-1.3.0.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.repository == 'SamCao920/learnharness-math-input' && github.event.before == 'f6024aa230396762efcb1cf9cf8a1cb9d9f10082'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: f6024aa230396762efcb1cf9cf8a1cb9d9f10082
+          persist-credentials: false
+      - name: Verify archive and publish release
+        working-directory: releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          sha256sum -c math-input-1.3.0.zip.sha256
+          cat > "$RUNNER_TEMP/notes.md" <<'NOTES'
+          - Select single-line LaTeX in a draft and press `$` to edit it as math. Escape restores the text and selection.
+          - Press F2 beside an equation to reopen it. Shift+Enter switches between inline and display math and finishes the edit.
+          - Search all six keypad tabs with Cmd/Ctrl+F. Try `integral`, `\frac`, `π` or `less equal`. The Symbols tab adds 20 Greek letters and variants.
+
+          Requires LearnHarness 0.8.0 or later. Download **math-input-1.3.0.zip** under Assets and follow the [installation instructions](https://github.com/SamCao920/learnharness-math-input/blob/v1.3.0/README.md#install).
+
+          SHA-256: `69bc551f403f8fb6af0b099c0825680cb7f2d3786dfcaaf3844f90a784ebf347`
+          NOTES
+          gh release create v1.3.0 math-input-1.3.0.zip math-input-1.3.0.zip.sha256 \
+            --target f6024aa230396762efcb1cf9cf8a1cb9d9f10082 --title 'Math Input v1.3.0' \
+            --notes-file "$RUNNER_TEMP/notes.md"
