@@ -1,0 +1,9 @@
+{
+  "apiVersion": 1,
+  "id": "math-input",
+  "name": "Math Input",
+  "version": "1.2.0",
+  "minAppVersion": "0.8.0",
+  "description": "Type $ to edit math directly in a draft, or open the resizable equation keypad.",
+  "main": "main.js"
+}

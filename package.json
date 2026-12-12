@@ -1,0 +1,23 @@
+{
+  "name": "math-input",
+  "version": "1.2.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "npm run build && node test.mjs",
+    "package": "npm run build && node package-plugin.mjs"
+  },
+  "dependencies": {
+    "mathlive": "0.111.4"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12",
+    "katex": "0.16.27",
+    "playwright-core": "1.56.1",
+    "react": "19.2.3",
+    "react-dom": "19.2.3"
+  },
+  "description": "A resizable visual math editor for LearnHarness teaching and practice sessions."
+}

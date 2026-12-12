@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Math Input</title>
+<style>/*STYLES*/</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="switch"><button id="visual" aria-pressed="true">Visual</button><button id="source" aria-pressed="false">LaTeX</button></div>
+  <div class="tools">
+    <button data-cmd="undo" title="Undo" aria-label="Undo"><svg viewBox="0 0 24 24"><path d="M4 5v7h7M4 12c4-7 16-6 16 3v3"/></svg></button>
+    <button data-cmd="redo" title="Redo" aria-label="Redo"><svg viewBox="0 0 24 24"><path d="M20 5v7h-7M20 12C16 5 4 6 4 15v3"/></svg></button>
+    <button id="clear" title="Clear expression" aria-label="Clear expression"><svg viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg></button>
+  </div>
+</header>
+<section id="workspace">
+  <div id="paper">
+    <math-field id="math" math-virtual-keyboard-policy="manual" aria-label="Expression"></math-field>
+    <span id="hint">Type an expression…</span>
+  </div>
+  <textarea id="latex" rows="3" aria-label="LaTeX source" placeholder="Enter LaTeX without dollar signs" autocorrect="off" autocomplete="off" spellcheck="false" hidden></textarea>
+  <div id="navigation">
+    <button data-cmd="moveToPreviousChar" title="Move left" aria-label="Move left"><svg viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button>
+    <button data-cmd="moveToNextChar" title="Move right" aria-label="Move right"><svg viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+    <button data-cmd="moveToNextPlaceholder" title="Next slot (Tab)">Next slot <svg viewBox="0 0 24 24"><path d="M3 12h13m-6-6 6 6-6 6M21 5v14"/></svg></button>
+    <button data-cmd="deleteBackward" aria-label="Backspace" title="Backspace"><svg viewBox="0 0 24 24"><path d="M9 5h13v14H9l-7-7zM12 9l6 6m0-6-6 6"/></svg></button>
+  </div>
+</section>
+<div id="tabs" role="group" aria-label="Keypad"></div>
+<div id="matrix" hidden>
+  <select id="rows" aria-label="Rows"></select> × <select id="cols" aria-label="Columns"></select>
+  <select id="brackets" aria-label="Delimiters"><option value="bmatrix">[ ]</option><option value="pmatrix">( )</option><option value="vmatrix">| |</option><option value="matrix">None</option></select>
+  <button id="create">Add matrix</button>
+</div>
+<div id="keys"></div>
+<div id="output">
+  <select id="format" aria-label="Output format">
+    <option value="inline">Inline</option><option value="display">Display</option><option value="bare">Raw LaTeX</option>
+  </select>
+  <button id="copy"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 5V3H3v13h2"/></svg>Copy</button>
+  <button id="insert" hidden>Insert <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 5v10H4m5-5-5 5 5 5"/></svg></button>
+</div>
+<div id="feedback" role="status"></div>
+<details>
+  <summary>Keyboard shortcuts</summary>
+  <div class="help">
+    <span>Start math in a draft</span><kbd>$</kbd><span>Finish inline math</span><kbd>Enter or $</kbd>
+    <span>Fraction</span><kbd>/</kbd><span>Power or subscript</span><kbd>^ &nbsp; _</kbd>
+    <span>Square root or pi</span><kbd>sqrt &nbsp; pi</kbd><span>Next empty slot</span><kbd>Tab</kbd>
+    <span>Exit a power or fraction</span><kbd>→</kbd><span id="verb">Copy</span><kbd>⌘ / Ctrl + Enter</kbd>
+  </div>
+</details>
+</main>
+<script>/*EDITOR*/
+//# sourceURL=MathInput.js
+</script>
+</body>
+</html>

@@ -1,0 +1,56 @@
+:host {
+  display: inline-block;
+  max-width: 100%;
+  vertical-align: middle;
+  white-space: normal;
+  border-radius: 4px;
+  cursor: text;
+  color: inherit;
+  line-height: normal;
+}
+:host([data-display]) {
+  display: block;
+  text-align: center;
+}
+:host(:hover),
+:host(:focus-within) {
+  background: var(--accent, rgba(128, 128, 128, 0.13));
+}
+:host(:focus-within) {
+  display: inline-block;
+  outline: 1px solid var(--muted-foreground, currentColor);
+}
+span.formula {
+  display: inline-block;
+  max-width: 100%;
+  vertical-align: middle;
+  overflow-x: auto;
+  padding: 2px 3px;
+  scrollbar-width: thin;
+}
+.katex-display {
+  margin: 0.25em 0;
+}
+math-field {
+  display: inline-block;
+  box-sizing: border-box;
+  max-width: 100%;
+  min-width: 1.4em;
+  padding: 0;
+  margin: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font-size: 1.21em;
+  outline: none;
+  --caret-color: currentColor;
+  --contains-highlight-background-color: color-mix(in srgb, currentColor 10%, transparent);
+  --selection-background-color: color-mix(in srgb, currentColor 18%, transparent);
+}
+math-field::part(container) {
+  padding: 1px 3px;
+}
+math-field::part(virtual-keyboard-toggle),
+math-field::part(menu-toggle) {
+  display: none;
+}
