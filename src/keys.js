@@ -46,7 +46,7 @@ export const groups = [
       key('8'),
       key('9'),
       key('\\div', 'Divide'),
-      key('\\pi', 'Pi'),
+      key('\\pi', 'pi'),
       key('4'),
       key('5'),
       key('6'),
@@ -70,7 +70,11 @@ export const groups = [
     [
       deriv,
       t('Second derivative', '\\frac{\\mathrm{d}^2}{\\mathrm{d}#?^2}#0', '\\frac{d^2}{dx^2}'),
-      t('Partial derivative', '\\frac{\\partial #0}{\\partial #?}', '\\frac{\\partial f}{\\partial x}'),
+      t(
+        'Partial derivative',
+        '\\frac{\\partial #0}{\\partial #?}',
+        '\\frac{\\partial f}{\\partial x}',
+      ),
       t(
         'Mixed derivative',
         '\\frac{\\partial^2 #0}{\\partial #?\\partial #?}',
@@ -105,7 +109,9 @@ export const groups = [
     'Functions',
     'ƒ',
     [
-      ...['sin', 'cos', 'tan', 'sec', 'csc', 'cot', 'arcsin', 'arccos', 'arctan', 'ln', 'log'].map(fn),
+      ...['sin', 'cos', 'tan', 'sec', 'csc', 'cot', 'arcsin', 'arccos', 'arctan', 'ln', 'log'].map(
+        fn,
+      ),
       t('Log with base', '\\log_{#?}\\left(#0\\right)', '\\log_b'),
       t('Exponential', 'e^{#0}'),
       t('Cube root', '\\sqrt[3]{#0}'),
@@ -144,9 +150,16 @@ export const groups = [
     'Symbols',
     'αβ',
     [
-      ...symbols(
-        'alpha beta gamma delta epsilon theta lambda mu pi rho sigma tau phi chi omega Gamma Delta Sigma Phi Omega',
-      ),
+      ...(
+        'αalpha βbeta γgamma δdelta ϵepsilon ζzeta ηeta θtheta ιiota κkappa λlambda μmu νnu ξxi ' +
+        'πpi ρrho σsigma τtau υupsilon ϕphi χchi ψpsi ωomega ΓGamma ΔDelta ΘTheta ΛLambda ΞXi ' +
+        'ΠPi ΣSigma ΥUpsilon ΦPhi ΨPsi ΩOmega εvarepsilon ϑvartheta φvarphi ϱvarrho ςvarsigma ϖvarpi'
+      )
+        .split(' ')
+        .map(([glyph, ...letters]) => {
+          const name = letters.join('')
+          return { ...key('\\' + name, name), glyph }
+        }),
     ],
   ],
   [
@@ -159,3 +172,83 @@ export const groups = [
     ],
   ],
 ]
+
+// Include common names, pasted glyphs and ASCII equivalents beside the key labels.
+const aliases = {
+  Fraction: 'ratio /',
+  'Square root': 'sqrt √',
+  'Nth root': 'radical',
+  Power: 'exponent ^',
+  Subscript: '_',
+  Sum: 'summation ∑',
+  Product: '∏',
+  'Definite integral': 'limits',
+  Integral: '∫',
+  Derivative: 'differentiate d/dx',
+  'Piecewise function': 'cases',
+  '2 by 2 matrix': 'matrix',
+  Binomial: 'choose ncr',
+  Mean: 'average',
+  Estimate: 'hat',
+  infty: 'infinity ∞',
+  partial: '∂',
+  nabla: 'gradient ∇',
+  leq: 'less than or equal <= ≤',
+  geq: 'greater than or equal >= ≥',
+  neq: 'not equal != ≠',
+  approx: 'approximately ≈',
+  equiv: 'equivalent ≡',
+  pm: 'plus minus +/- ±',
+  mp: 'minus plus ∓',
+  to: 'arrow → ->',
+  in: 'element of ∈',
+  notin: 'not in ∉',
+  cup: 'union ∪',
+  cap: 'intersection ∩',
+  forall: 'for all ∀',
+  exists: 'there exists ∃',
+  emptyset: 'empty set ∅',
+  Rightarrow: 'implies ⇒',
+  Leftrightarrow: 'if and only if iff ⇔',
+  land: 'and ∧',
+  lor: 'or ∨',
+  neg: 'not ¬',
+  Divide: '÷',
+  Multiply: '×',
+  'N set': 'natural numbers ℕ',
+  'Z set': 'integers ℤ',
+  'Q set': 'rational numbers ℚ',
+  'R set': 'real numbers ℝ',
+  'C set': 'complex numbers ℂ',
+}
+const catalog = new Map()
+for (const [, , keys] of groups) {
+  for (const k of keys) {
+    if (catalog.has(k.tex) && !k.glyph) continue
+    const command = k.tex.match(/^\\([a-zA-Z]+)/)?.[1] || ''
+    const names = [k.name, command, k.glyph, ...(aliases[k.name] || '').split(' ')].filter(Boolean)
+    catalog.set(k.tex, { key: k, names, text: names.join(' ').toLowerCase() })
+  }
+}
+
+export function findKeys(query) {
+  const term = query.trim().replace(/^\\/, '')
+  const lower = term.toLowerCase()
+  const words = lower.split(/\s+/)
+  const matches = []
+  for (const { key, names, text } of catalog.values()) {
+    if (!words.every((word) => text.includes(word))) continue
+    const rank =
+      key.tex === query.trim() || key.tex === '\\' + term
+        ? -1
+        : names.includes(term)
+          ? 0
+          : names.some((n) => n.toLowerCase() === lower)
+            ? 1
+            : text.startsWith(lower)
+              ? 2
+              : 3
+    matches.push({ key, rank })
+  }
+  return matches.sort((a, b) => a.rank - b.rank).map(({ key }) => key)
+}

@@ -1,5 +1,5 @@
 import { MathfieldElement, convertLatexToMarkup } from 'mathlive'
-import { groups, matrix } from './keys.js'
+import { findKeys, groups, matrix } from './keys.js'
 
 MathfieldElement.soundsDirectory = null
 MathfieldElement.fontsDirectory = null
@@ -66,7 +66,87 @@ function add(tex) {
   mf.insert(tex, { format: 'latex', selectionMode: 'placeholder', focus: true })
   refresh()
 }
+const query = $('query')
+const results = $('results')
+let currentTab = 0
+let highlighted = 0
+
+function highlight(index) {
+  const options = results.children
+  options[highlighted]?.setAttribute('aria-selected', 'false')
+  if (!options.length) {
+    query.removeAttribute('aria-activedescendant')
+    return
+  }
+  highlighted = (index + options.length) % options.length
+  const option = options[highlighted]
+  option.setAttribute('aria-selected', 'true')
+  query.setAttribute('aria-activedescendant', option.id)
+  option.scrollIntoView({ block: 'nearest' })
+}
+
+const previews = new Map()
+function search() {
+  const keys = findKeys(query.value)
+  $('empty').hidden = !!keys.length
+  results.hidden = !keys.length
+  results.replaceChildren(
+    ...keys.map((k, i) => {
+      const option = document.createElement('button')
+      option.id = 'match-' + i
+      option.tabIndex = -1
+      option.setAttribute('role', 'option')
+      option.setAttribute('aria-label', k.name)
+      const preview = document.createElement('span')
+      if (!previews.has(k.label))
+        previews.set(k.label, convertLatexToMarkup(k.label, { defaultMode: 'inline-math' }))
+      preview.innerHTML = previews.get(k.label)
+      option.append(preview, k.name)
+      option.onclick = () => {
+        closeSearch()
+        add(k.tex)
+      }
+      return option
+    }),
+  )
+  results.scrollTop = 0
+  highlight(0)
+}
+
+function openSearch() {
+  $('find').setAttribute('aria-expanded', 'true')
+  $('tabs').hidden = $('matrix').hidden = $('keys').hidden = true
+  $('search').hidden = false
+  query.value = ''
+  query.focus()
+  search()
+}
+
+function closeSearch() {
+  $('find').setAttribute('aria-expanded', 'false')
+  $('search').hidden = results.hidden = $('empty').hidden = true
+  $('tabs').hidden = $('keys').hidden = false
+  $('matrix').hidden = groups[currentTab][0] !== 'Matrix'
+  if (sourceMode) source.focus()
+  else focusField()
+}
+
+$('find').onclick = () => ($('search').hidden ? openSearch() : closeSearch())
+$('cancel').onclick = closeSearch
+query.oninput = search
+query.onkeydown = (e) => {
+  if (e.isComposing) return
+  if (e.key === 'ArrowDown') highlight(highlighted + 1)
+  else if (e.key === 'ArrowUp') highlight(highlighted - 1)
+  else if (e.key === 'Enter') results.children[highlighted]?.click()
+  else if (e.key === 'Escape') closeSearch()
+  else return
+  e.preventDefault()
+  e.stopPropagation()
+}
+
 function showKeys(index) {
+  currentTab = index
   Array.from($('tabs').children).forEach((b, i) =>
     b.setAttribute('aria-pressed', String(i === index)),
   )
@@ -171,7 +251,14 @@ $('insert').onclick = () => {
 document.addEventListener(
   'keydown',
   (e) => {
-    if (e.isComposing || e.key !== 'Enter' || !(e.ctrlKey || e.metaKey)) return
+    if (e.isComposing || !(e.ctrlKey || e.metaKey) || e.altKey) return
+    if (e.key.toLowerCase() === 'f' && !e.shiftKey) {
+      e.preventDefault()
+      e.stopPropagation()
+      openSearch()
+      return
+    }
+    if (e.key !== 'Enter' || e.target === query) return
     e.preventDefault()
     e.stopPropagation()
     $(deliver ? 'insert' : 'copy').click()

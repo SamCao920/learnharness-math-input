@@ -4,11 +4,11 @@ Type math directly in a [LearnHarness](https://github.com/amosblomqvist/learnhar
 
 <img src="docs/inline.png" width="468" alt="Practice draft in a test fixture showing a rendered column vector, prose and an editable fraction">
 
-**[Download Math Input 1.2.0](releases/math-input-1.2.0.zip?raw=true)** · [SHA-256](releases/math-input-1.2.0.zip.sha256) · [Build and test](#development)
+**[Download Math Input 1.3.0](releases/math-input-1.3.0.zip?raw=true)** · [SHA-256](releases/math-input-1.3.0.zip.sha256) · [Build and test](#development)
 
 <p>
-  <img src="docs/calculus.png" width="320" alt="Calculus keypad in the dark theme with a definite integral">
-  <img src="docs/basic.png" width="320" alt="Basic keypad with the same expression in a light theme">
+  <img src="docs/calculus.png" width="320" alt="Calculus keypad in the dark theme with an exponential">
+  <img src="docs/basic.png" width="320" alt="Basic keypad with a fraction in the light theme">
 </p>
 
 ## Install
@@ -24,13 +24,19 @@ Type math directly in a [LearnHarness](https://github.com/amosblomqvist/learnhar
 
 1. In **Your thinking**, an answer or a message, type `$` at the cursor to start an equation. Try `x/2`, `sqrt` or `y^2`. Use the right arrow to move out of a fraction or exponent.
 2. Press **Enter** or type another `$` to finish the equation and return to prose. Enter inside an equation only finishes it. The usual LearnHarness shortcuts apply when you return to text.
-3. Click an equation to revise it. Press **Escape** to cancel the edit. Clicking away commits it. Backspace just after an equation removes the whole equation. Use the draft’s undo shortcut to restore it.
+3. Click an equation to revise it, or place the cursor next to it and press **F2**. Press **Escape** to cancel the edit. Clicking away commits it. Backspace just after an equation removes the whole equation. Use the draft’s undo shortcut to restore it.
+
+**Already typed the LaTeX?** Select a single line of plain text such as `\frac{1}{2}` and press `$`. Press **Enter** to keep it inline, or **Shift+Enter** to put it on its own line. Escape restores the original text and selection. You can also use **Shift+Enter** while editing an existing equation to switch between inline and display math.
 
 Paste LaTeX wrapped in `$...$` or `$$...$$` to render inline or display math. For a literal dollar sign, type `$` twice with nothing in between. Unsupported notation stays visible as source. Finish editing before switching sessions. The saved draft and clipboard retain LaTeX.
 
 ## Use the optional keypad
 
 Place the cursor in a draft and press **Cmd+Shift+M** on macOS or **Ctrl+Shift+M** on Windows or Linux. Type `x/2` to see a stacked fraction. Choose **Inline**, **Display**, or **Raw LaTeX**, then click **Insert** or press **Cmd/Ctrl+Enter**. Selected text in the draft will be replaced. Insertion never submits an answer.
+
+**Find a symbol.** With the keypad focused, click the magnifying glass or press **Cmd/Ctrl+F**. Search all six tabs by name, LaTeX command or common symbol. Try `integral`, `\frac`, `π` or `less equal`. Use the up and down arrows and **Enter** to add a result to the expression. **Escape** returns to the previous tab.
+
+<img src="docs/search.png" width="320" alt="Search results for integral, including definite, double, triple and contour integrals">
 
 | To do this | Use |
 | --- | --- |
@@ -62,7 +68,7 @@ npm test
 git clone --branch v0.8.0 --depth 1 https://github.com/amosblomqvist/learnharness.git ../learnharness-0.8.0
 export LEARNHARNESS=../learnharness-0.8.0
 RELEASE_MANAGER=1 npm test
-node check-package.mjs releases/math-input-1.2.0.zip
+node check-package.mjs releases/math-input-1.3.0.zip
 ```
 
 The first test uses a simulated side panel. The optional `SHOTS=1` flag captures screenshots from the test fixture. The second uses the tagged release’s plugin manager, shortcut validator, text field, history and token parser. Unrelated submission services and chip views are stubbed. The final command checks the ZIP with LearnHarness’s archive and manifest readers and compares the executable with the local build.

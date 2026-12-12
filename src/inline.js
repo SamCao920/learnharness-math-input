@@ -95,7 +95,7 @@ export function installInline(selector, destination) {
           previews.set(raw, output)
         }
         const node = token(raw, !!block)
-        node.title = 'Click to edit equation'
+        node.title = 'Click to edit, or press F2 beside the equation'
         node.shadowRoot.append(output.cloneNode(true))
         parts.push(child.data.slice(end, match.index), node)
         end = match.index + raw.length
@@ -109,20 +109,46 @@ export function installInline(selector, destination) {
 
   function edit(root, previous) {
     const selection = document.getSelection()
-    if (!previous && (!selection.isCollapsed || !root.contains(selection.anchorNode))) return false
-    const original = previous?.getAttribute(source) || ''
-    const display = previous?.hasAttribute('data-display')
-    const delimiter = display ? '$$' : '$'
-    const tex = original.slice(delimiter.length, -delimiter.length).trim()
+    let selected = ''
+    let restore
+    if (!previous) {
+      if (!root.contains(selection.anchorNode) || !root.contains(selection.focusNode)) return false
+      const range = selection.getRangeAt(0)
+      if (!range.collapsed) {
+        // Never reinterpret file chips, citations or mixed prose and equations as LaTeX.
+        selected = range.toString()
+        if (
+          !selected.trim() ||
+          selected.length > 8192 ||
+          /[$\r\n]/.test(selected) ||
+          range.cloneContents().querySelector('*') ||
+          range.startContainer.parentElement?.closest('[' + source + ']') ||
+          range.endContainer.parentElement?.closest('[' + source + ']')
+        )
+          return false
+        restore = saveSelection(root)
+      }
+    }
+    const original = previous?.getAttribute(source) || selected
+    const display = !!previous?.hasAttribute('data-display')
+    const width = display ? 2 : 1
+    const tex = (selected || original.slice(width, -width)).trim()
     const node = token(original, display)
     const shadow = node.shadowRoot
     const field = new Field()
-    field.setAttribute('aria-label', 'Equation. Enter to finish, Escape to cancel.')
+    field.setAttribute(
+      'aria-label',
+      'Equation. Enter to finish, Shift+Enter to switch format and finish, Escape to cancel.',
+    )
     field.mathVirtualKeyboardPolicy = 'manual'
     field.smartFence = true
     const empty = root.dataset.empty
     if (previous) previous.replaceWith(node)
-    else selection.getRangeAt(0).insertNode(node)
+    else {
+      const range = selection.getRangeAt(0)
+      if (selected) range.deleteContents()
+      range.insertNode(node)
+    }
     root.dataset.empty = 'false'
     const session = (active = { root, node, finish })
     for (const name of [
@@ -146,7 +172,7 @@ export function installInline(selector, destination) {
         if (e.isComposing || !['Enter', '$', 'Escape'].includes(e.key)) return
         e.preventDefault()
         e.stopImmediatePropagation()
-        finish(e.key === 'Escape', true, e.key === '$')
+        finish(e.key === 'Escape', true, e.key === '$', e.key === 'Enter' && e.shiftKey)
       },
       true,
     )
@@ -164,24 +190,26 @@ export function installInline(selector, destination) {
     field.menuItems = []
     field.setValue(tex)
     const initial = field.value
-    function finish(cancel = false, focus = false, dollar = false) {
+    function finish(cancel = false, focus = false, dollar = false, toggle = false) {
       if (active !== session) return
       active = null
       if (!node.isConnected) return
-      const value = field.value.trim()
-      const raw =
-        cancel || (original && value === initial)
-          ? original
-          : value
-            ? delimiter + value + delimiter
-            : dollar && !original
-              ? '$'
-              : ''
+      const unchanged = field.value === initial
+      const value = unchanged ? tex : field.value.trim()
+      const delimiter = display !== toggle ? '$$' : '$'
+      let raw = original
+      if (!cancel && (selected || !unchanged || toggle || (dollar && !original))) {
+        if (value) {
+          const wrapped = delimiter + value + delimiter
+          raw = selected ? selected.replace(tex, () => wrapped) : wrapped
+        } else raw = dollar && !original ? '$' : ''
+      }
       const text = document.createTextNode(raw)
       node.replaceWith(text)
       if (empty !== undefined) root.dataset.empty = empty
       if (focus) root.focus({ preventScroll: true })
-      if (focus || raw !== original) document.getSelection().collapse(text, raw.length)
+      if (cancel && restore) restore()
+      else if (focus || raw !== original) document.getSelection().collapse(text, raw.length)
       if (raw !== original)
         root.dispatchEvent(
           new InputEvent('input', { bubbles: true, inputType: 'insertReplacementText', data: raw }),
@@ -195,6 +223,44 @@ export function installInline(selector, destination) {
     field.position = field.lastOffset
     return true
   }
+
+  function adjacentEquation(root, backward) {
+    const sel = document.getSelection()
+    if (!sel.isCollapsed || !root.contains(sel.anchorNode)) return
+    const anchor = sel.anchorNode
+    const offset = sel.anchorOffset
+    if (anchor !== root && (anchor.nodeType !== 3 || offset !== (backward ? 0 : anchor.length)))
+      return
+    let adjacent =
+      anchor === root
+        ? root.childNodes[offset - Number(backward)]
+        : backward
+          ? anchor.previousSibling
+          : anchor.nextSibling
+    while (adjacent?.nodeType === 3 && !adjacent.length)
+      adjacent = backward ? adjacent.previousSibling : adjacent.nextSibling
+    if (adjacent?.matches?.(marker)) return adjacent
+  }
+
+  listen('keydown', (e) => {
+    if (
+      e.key !== 'F2' ||
+      e.defaultPrevented ||
+      e.isComposing ||
+      active ||
+      e.altKey ||
+      e.shiftKey ||
+      e.ctrlKey ||
+      e.metaKey ||
+      !destination(e.target)
+    )
+      return
+    const node = adjacentEquation(e.target, true) || adjacentEquation(e.target, false)
+    if (!node) return
+    e.preventDefault()
+    e.stopImmediatePropagation()
+    edit(e.target, node)
+  })
 
   // Chromium can treat a leading noneditable equation as the end of a line.
   listen('keydown', (e) => {
@@ -223,27 +289,13 @@ export function installInline(selector, destination) {
     if (!e.cancelable || e.isComposing || active || !destination(e.target)) return
     if (['deleteContentBackward', 'deleteContentForward'].includes(e.inputType)) {
       const root = e.target
-      const sel = document.getSelection()
-      if (!sel.isCollapsed || !root.contains(sel.anchorNode)) return
-      const backward = e.inputType === 'deleteContentBackward'
-      const anchor = sel.anchorNode
-      const offset = sel.anchorOffset
-      if (anchor !== root && (anchor.nodeType !== 3 || offset !== (backward ? 0 : anchor.length)))
-        return
-      let adjacent =
-        anchor === root
-          ? root.childNodes[offset - Number(backward)]
-          : backward
-            ? anchor.previousSibling
-            : anchor.nextSibling
-      while (adjacent?.nodeType === 3 && !adjacent.length)
-        adjacent = backward ? adjacent.previousSibling : adjacent.nextSibling
-      if (!adjacent?.matches?.(marker)) return
+      const adjacent = adjacentEquation(root, e.inputType === 'deleteContentBackward')
+      if (!adjacent) return
       e.preventDefault()
       e.stopImmediatePropagation()
       const caret = document.createTextNode('')
       adjacent.replaceWith(caret)
-      sel.collapse(caret, 0)
+      document.getSelection().collapse(caret, 0)
       root.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: e.inputType }))
       return
     }

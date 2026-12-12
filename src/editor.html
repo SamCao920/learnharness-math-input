@@ -12,6 +12,7 @@
 <header>
   <div class="switch"><button id="visual" aria-pressed="true">Visual</button><button id="source" aria-pressed="false">LaTeX</button></div>
   <div class="tools">
+    <button id="find" title="Find a symbol (⌘/Ctrl+F)" aria-label="Find a symbol" aria-expanded="false" aria-controls="search"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg></button>
     <button data-cmd="undo" title="Undo" aria-label="Undo"><svg viewBox="0 0 24 24"><path d="M4 5v7h7M4 12c4-7 16-6 16 3v3"/></svg></button>
     <button data-cmd="redo" title="Redo" aria-label="Redo"><svg viewBox="0 0 24 24"><path d="M20 5v7h-7M20 12C16 5 4 6 4 15v3"/></svg></button>
     <button id="clear" title="Clear expression" aria-label="Clear expression"><svg viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg></button>
@@ -30,6 +31,12 @@
     <button data-cmd="deleteBackward" aria-label="Backspace" title="Backspace"><svg viewBox="0 0 24 24"><path d="M9 5h13v14H9l-7-7zM12 9l6 6m0-6-6 6"/></svg></button>
   </div>
 </section>
+<div id="search" hidden>
+  <input id="query" role="combobox" aria-label="Search symbols and templates" aria-controls="results" aria-expanded="true" aria-autocomplete="list" placeholder="Try integral, π or \frac" spellcheck="false" autocomplete="off">
+  <button id="cancel" aria-label="Close search" title="Close search (Esc)"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
+</div>
+<div id="results" role="listbox" aria-label="Matching keys" hidden></div>
+<div id="empty" role="status" hidden>No matches. Try a name or LaTeX command.</div>
 <div id="tabs" role="group" aria-label="Keypad"></div>
 <div id="matrix" hidden>
   <select id="rows" aria-label="Rows"></select> × <select id="cols" aria-label="Columns"></select>
@@ -49,6 +56,9 @@
   <summary>Keyboard shortcuts</summary>
   <div class="help">
     <span>Start math in a draft</span><kbd>$</kbd><span>Finish inline math</span><kbd>Enter or $</kbd>
+    <span>Edit adjacent math</span><kbd>F2</kbd>
+    <span>Switch inline/display and finish</span><kbd>Shift + Enter</kbd>
+    <span>Find a symbol</span><kbd>⌘ / Ctrl + F</kbd>
     <span>Fraction</span><kbd>/</kbd><span>Power or subscript</span><kbd>^ &nbsp; _</kbd>
     <span>Square root or pi</span><kbd>sqrt &nbsp; pi</kbd><span>Next empty slot</span><kbd>Tab</kbd>
     <span>Exit a power or fraction</span><kbd>→</kbd><span id="verb">Copy</span><kbd>⌘ / Ctrl + Enter</kbd>
